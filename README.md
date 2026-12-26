@@ -15,9 +15,9 @@
 
 <br>
 
-<img src="docs/posters/GalaxyWatchBetter-Poster-Phone.png" width="380" alt="Galaxy WatchBetter Phone Poster"/>
+<img src="docs/posters/GalaxyWatchBetter-Poster-Phone.png" width="400" alt="Galaxy WatchBetter Phone Poster"/>
 &nbsp;&nbsp;
-<img src="docs/posters/GalaxyWatchBetter-Poster-Watch.png" width="460" alt="Galaxy WatchBetter Watch Poster"/>
+<img src="docs/posters/GalaxyWatchBetter-Poster-Watch.png" width="400" alt="Galaxy WatchBetter Watch Poster"/>
 
 </div>
 
@@ -74,9 +74,7 @@
 ## 下载与安装
 
 - **GitHub Releases**：[前往 Releases 下载](../../releases)
-- **雪糕云盘直链**：
-  - 手表端 APK：`https://pan.xuegaogame.cn/d/雪糕/GalaxyWatchBetter/GalaxyWatchBetter-v1.9.23-release.apk`
-  - 手机端 APK：`https://pan.xuegaogame.cn/d/雪糕/GalaxyWatchBetter/GalaxyWatchBetterPhone-v2.0.13-release.apk`
+- **雪糕云盘（合集直达，含手表 + 手机版 APK 及海报）**：https://pan.xuegaogame.cn/雪糕/GalaxyWatchBetter
 
 ---
 
