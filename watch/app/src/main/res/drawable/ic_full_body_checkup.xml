@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="48dp"
+    android:height="48dp"
+    android:viewportWidth="48"
+    android:viewportHeight="48">
+    <!-- 三星健康扁平柔化风格「全身体检」无圆框单色剪影 (#12CB7A) -->
+    <path
+        android:fillColor="#12CB7A"
+        android:pathData="M24,4.1 A5.1,5.1 0 1,0 24,14.3 A5.1,5.1 0 1,0 24,4.1 Z" />
+    <path
+        android:fillColor="#12CB7A"
+        android:fillType="evenOdd"
+        android:pathData="M15.6,16.4 Q24,15.0 32.4,16.4 C36.2,17.1 38.9,19.6 40.0,23.6 C40.7,26.2 39.2,28.4 36.8,28.4 C35.0,28.4 33.8,27.2 33.1,25.0 L31.8,22.0 L31.3,30.8 L32.0,40.6 C32.1,42.9 30.3,44.6 28.0,44.6 C25.9,44.6 24.7,43.1 24.7,40.8 L24.7,33.6 C24.7,32.8 23.3,32.8 23.3,33.6 L23.3,40.8 C23.3,43.1 22.1,44.6 20.0,44.6 C17.7,44.6 15.9,42.9 16.0,40.6 L16.7,30.8 L16.2,22.0 L14.9,25.0 C14.2,27.2 13.0,28.4 11.2,28.4 C8.8,28.4 7.3,26.2 8.0,23.6 C9.1,19.6 11.8,17.1 15.6,16.4 Z" />
+    <!-- 胸口微弱负空间心电柔波（与深色圆底柔和融为一体） -->
+    <path
+        android:fillColor="#00000000"
+        android:strokeColor="#0D261C"
+        android:strokeWidth="2.3"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round"
+        android:pathData="M18.2,24.6 L20.7,24.6 L22.3,21.2 L24.7,27.6 L26.7,23.3 L28.0,24.6 L29.8,24.6" />
+</vector>

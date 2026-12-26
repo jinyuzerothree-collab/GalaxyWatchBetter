@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="48dp"
+    android:height="48dp"
+    android:viewportWidth="48"
+    android:viewportHeight="48">
+    <!-- 三星健康扁平柔化风格「体检报告」无圆框单色剪影 (#14C6A4) -->
+    <path
+        android:fillColor="#14C6A4"
+        android:pathData="M20.5,5.2 L27.5,5.2 C29.2,5.2 30.5,6.5 30.5,8.2 L30.5,11.2 L17.5,11.2 L17.5,8.2 C17.5,6.5 18.8,5.2 20.5,5.2 Z" />
+    <path
+        android:fillColor="#14C6A4"
+        android:pathData="M17.7,8.2 L30.3,8.2 C34.8,8.2 38.5,11.9 38.5,16.4 L38.5,34.8 C38.5,39.3 34.8,43.0 30.3,43.0 L17.7,43.0 C13.2,43.0 9.5,39.3 9.5,34.8 L9.5,16.4 C9.5,11.9 13.2,8.2 17.7,8.2 Z" />
+    <path
+        android:fillColor="#00000000"
+        android:strokeColor="#0D261C"
+        android:strokeWidth="2.9"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round"
+        android:pathData="M17.4,20.8 L22.0,25.4 L30.8,16.6" />
+    <path
+        android:fillColor="#0D261C"
+        android:pathData="M17.4,30.2 L30.6,30.2 C31.4,30.2 32.0,30.8 32.0,31.6 C32.0,32.4 31.4,33.1 30.6,33.1 L17.4,33.1 C16.6,33.1 16.0,32.4 16.0,31.6 C16.0,30.8 16.6,30.2 17.4,30.2 Z" />
+    <path
+        android:fillColor="#0D261C"
+        android:pathData="M17.4,35.4 L25.4,35.4 C26.2,35.4 26.8,36.0 26.8,36.8 C26.8,37.6 26.2,38.3 25.4,38.3 L17.4,38.3 C16.6,38.3 16.0,37.6 16.0,36.8 C16.0,36.0 16.6,35.4 17.4,35.4 Z" />
+</vector>

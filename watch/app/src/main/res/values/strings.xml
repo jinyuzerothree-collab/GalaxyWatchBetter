@@ -1,0 +1,14 @@
+<resources>
+    <string name="app_name">Galaxy WatchBetter</string>
+    <string name="tile_checkup_label">全身体检</string>
+    <string name="tile_checkup_desc">2×2 全身体检测量小组件 · 摘要展示与一键测量</string>
+    <string name="tile_report_label">体检得分</string>
+    <string name="tile_report_desc">2×1 体检得分小组件 · 实时展示评分、评级与状态形象</string>
+    <string name="tile_noise_label">环境噪音</string>
+    <string name="tile_noise_desc">实时分贝监测小组件 · 自动同步至手机三星健康</string>
+    <string name="tile_health_category">生命体征</string>
+    <string name="tile_category_a_body">身体</string>
+    <string name="tile_category_a_condition">条件</string>
+    <string name="tile_category_b_wellness">保健</string>
+    <string name="tile_category_c_health">健康</string>
+</resources>

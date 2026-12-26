@@ -1,0 +1,28 @@
+# Gradle & Android Studio
+.gradle/
+.kotlin/
+build/
+**/build/
+.idea/
+*.iml
+local.properties
+captures/
+.externalNativeBuild/
+.cxx/
+
+# Signing & Secrets
+*.keystore
+*.jks
+*.idsig
+*.apk
+*.aab
+*.pem
+*.key
+secrets.properties
+
+# Logs & OS junk
+*.log
+err*.txt
+replay_pid*.log
+.DS_Store
+Thumbs.db

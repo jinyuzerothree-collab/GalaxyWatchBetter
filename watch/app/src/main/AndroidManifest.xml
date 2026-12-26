@@ -1,0 +1,323 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <uses-feature android:name="android.hardware.type.watch" />
+
+    <uses-permission android:name="android.permission.VIBRATE" />
+    <uses-permission android:name="android.permission.BODY_SENSORS" />
+    <uses-permission android:name="android.permission.RECORD_AUDIO" />
+    <uses-permission android:name="android.permission.INTERNET" />
+    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_CONNECTED_DEVICE" />
+    <uses-permission android:name="android.permission.BLUETOOTH_CONNECT" />
+    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
+    <uses-permission android:name="android.permission.WAKE_LOCK" />
+    <uses-permission android:name="android.permission.BLUETOOTH" android:maxSdkVersion="30" />
+    <uses-permission android:name="android.permission.BLUETOOTH_ADMIN" android:maxSdkVersion="30" />
+
+    <!-- 全局默认文件选择器存储权限（Wear OS 替代 DocumentsUI） -->
+    <uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE" android:maxSdkVersion="32" />
+    <uses-permission android:name="android.permission.WRITE_EXTERNAL_STORAGE" android:maxSdkVersion="32" />
+    <uses-permission android:name="android.permission.READ_MEDIA_IMAGES" />
+    <uses-permission android:name="android.permission.READ_MEDIA_VIDEO" />
+    <uses-permission android:name="android.permission.READ_MEDIA_AUDIO" />
+    <uses-permission android:name="android.permission.MANAGE_EXTERNAL_STORAGE" />
+
+    <!-- Health Connect 标准权限 -->
+    <uses-permission android:name="android.permission.health.READ_HEART_RATE" />
+    <uses-permission android:name="android.permission.health.READ_RESTING_HEART_RATE" />
+    <uses-permission android:name="android.permission.health.READ_OXYGEN_SATURATION" />
+    <uses-permission android:name="android.permission.health.READ_BODY_FAT" />
+    <uses-permission android:name="android.permission.health.READ_STEPS" />
+    <uses-permission android:name="android.permission.health.READ_SLEEP" />
+
+    <!-- 三星健康 ContentProvider 读取权限 -->
+    <uses-permission android:name="com.samsung.android.wear.shealth.healthdataprovider.permission.READ" />
+    <!-- 三星提醒 ContentProvider 权限（配合 WatchBetter LSPosed 桥接） -->
+    <uses-permission android:name="com.samsung.android.app.reminder.permission.READ" />
+    <uses-permission android:name="com.samsung.android.app.reminder.permission.WRITE" />
+
+    <queries>
+        <package android:name="com.google.android.apps.healthdata" />
+        <package android:name="com.samsung.android.wear.shealth" />
+        <package android:name="com.samsung.android.shealthmonitor" />
+        <package android:name="com.samsung.android.wear.shealth.calendar" />
+        <package android:name="com.samsung.android.calendar" />
+        <package android:name="com.samsung.android.app.reminder" />
+        <package android:name="dev.watchtweaks" />
+        <package android:name="bin.mt.plus" />
+        <package android:name="bin.mt.plus.canary" />
+        <package android:name="com.mixplorer" />
+        <package android:name="com.speedsoftware.rootexplorer" />
+    </queries>
+
+    <application
+        android:icon="@mipmap/ic_launcher"
+        android:roundIcon="@mipmap/ic_launcher_round"
+        android:label="@string/app_name"
+        android:usesCleartextTraffic="true"
+        android:theme="@android:style/Theme.DeviceDefault.NoActionBar">
+        <uses-library android:name="com.google.android.wearable" android:required="false" />
+
+        <meta-data android:name="xposedmodule" android:value="true" />
+        <meta-data android:name="xposeddescription" android:value="Galaxy WatchBetter — 三星健康全身体检/环境噪音 + 三大表盘磁贴 + Watch 8/Ultra/SHM/用药解锁 + 省电增强" />
+        <meta-data android:name="xposedminversion" android:value="93" />
+        <meta-data android:name="xposedsharedprefs" android:value="true" />
+        <meta-data android:name="xposedscope" android:resource="@array/xposed_scope" />
+
+        <activity
+            android:name=".ui.MainActivity"
+            android:exported="true"
+            android:label="@string/app_name"
+            android:launchMode="singleTop">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+            <intent-filter>
+                <action android:name="androidx.health.ACTION_SHOW_PERMISSIONS_RATIONALE" />
+            </intent-filter>
+        </activity>
+
+        <!-- 透明无感跳板：点击绿色表盘小组件直接拉起三星健康页内体检/报告，不跳回 WatchBetter 界面 -->
+        <activity
+            android:name=".tile.TileLaunchTrampolineActivity"
+            android:exported="true"
+            android:excludeFromRecents="true"
+            android:noHistory="true"
+            android:theme="@android:style/Theme.Translucent.NoTitleBar" />
+
+        <!-- Wear OS 表盘侧滑小组件 1：「全身体检」原生 2x2 大卡（归入三星健康分组，参考体脂率 2x2 小组件） -->
+        <service
+            android:name=".tile.CheckupTileService"
+            android:exported="true"
+            android:label="@string/tile_checkup_label"
+            android:description="@string/tile_checkup_desc"
+            android:icon="@drawable/ic_full_body_checkup"
+            android:permission="com.google.android.wearable.permission.BIND_TILE_PROVIDER">
+            <intent-filter>
+                <action android:name="androidx.wear.tiles.action.BIND_TILE_PROVIDER" />
+            </intent-filter>
+            <meta-data
+                android:name="androidx.wear.tiles.PREVIEW"
+                android:resource="@drawable/tile_checkup_preview" />
+            <meta-data
+                android:name="com.samsung.android.wearable.tiles.LAYOUT_TYPE"
+                android:value="2x2" />
+            <meta-data
+                android:name="com.samsung.android.wearable.tiles.category.CATEGORY_A"
+                android:resource="@string/tile_category_a_body" />
+            <meta-data
+                android:name="com.samsung.android.wearable.tiles.category.CATEGORY_B"
+                android:resource="@string/tile_category_b_wellness" />
+            <meta-data
+                android:name="com.samsung.android.wearable.tiles.category.CATEGORY_C"
+                android:resource="@string/tile_category_c_health" />
+            <meta-data
+                android:name="com.google.android.clockwork.tiles.MULTI_INSTANCES_SUPPORTED"
+                android:value="true" />
+            <meta-data
+                android:name="com.samsung.android.wearable.tiles.MULTI_INSTANCES_SUPPORTED"
+                android:value="true" />
+            <meta-data
+                android:name="com.samsung.android.wearable.tiles.HEALTH_CATEGORY"
+                android:resource="@string/tile_health_category" />
+        </service>
+
+        <!-- Wear OS 表盘侧滑小组件 2：「体检得分」原生 2x1 半卡（归入三星健康分组，参考能量得分小组件） -->
+        <service
+            android:name=".tile.ReportTileService"
+            android:exported="true"
+            android:label="@string/tile_report_label"
+            android:description="@string/tile_report_desc"
+            android:icon="@drawable/ic_checkup_report"
+            android:permission="com.google.android.wearable.permission.BIND_TILE_PROVIDER">
+            <intent-filter>
+                <action android:name="androidx.wear.tiles.action.BIND_TILE_PROVIDER" />
+            </intent-filter>
+            <meta-data
+                android:name="androidx.wear.tiles.PREVIEW"
+                android:resource="@drawable/tile_report_preview" />
+            <meta-data
+                android:name="com.samsung.android.wearable.tiles.LAYOUT_TYPE"
+                android:value="2x1" />
+            <meta-data
+                android:name="com.samsung.android.wearable.tiles.category.CATEGORY_A"
+                android:resource="@string/tile_category_a_condition" />
+            <meta-data
+                android:name="com.samsung.android.wearable.tiles.category.CATEGORY_B"
+                android:resource="@string/tile_category_b_wellness" />
+            <meta-data
+                android:name="com.samsung.android.wearable.tiles.category.CATEGORY_C"
+                android:resource="@string/tile_category_c_health" />
+            <meta-data
+                android:name="com.google.android.clockwork.tiles.MULTI_INSTANCES_SUPPORTED"
+                android:value="true" />
+            <meta-data
+                android:name="com.samsung.android.wearable.tiles.MULTI_INSTANCES_SUPPORTED"
+                android:value="true" />
+            <meta-data
+                android:name="com.samsung.android.wearable.tiles.HEALTH_CATEGORY"
+                android:resource="@string/tile_health_category" />
+        </service>
+
+        <!-- 兼容旧快捷方式：环境噪音优先使用三星健康 7.1.4 原生听力健康小组件，隐藏重复入口 -->
+        <service
+            android:name=".tile.NoiseTileService"
+            android:exported="true"
+            android:label="@string/tile_noise_label"
+            android:description="@string/tile_noise_desc"
+            android:icon="@drawable/ic_noise_monitor"
+            android:permission="com.google.android.wearable.permission.BIND_TILE_PROVIDER">
+            <intent-filter>
+                <action android:name="androidx.wear.tiles.action.BIND_TILE_PROVIDER" />
+            </intent-filter>
+            <meta-data
+                android:name="androidx.wear.tiles.PREVIEW"
+                android:resource="@drawable/tile_noise_preview" />
+            <meta-data
+                android:name="com.samsung.android.wearable.tiles.LAYOUT_TYPE"
+                android:value="2x1" />
+            <meta-data
+                android:name="com.samsung.android.wearable.tiles.category.hide_from_picker"
+                android:value="true" />
+        </service>
+
+        <!-- 全局默认文件选择器（已由 WatchTweaks 迁入 WatchBetter，替代被裁剪的 DocumentsUI） -->
+        <provider
+            android:name="androidx.core.content.FileProvider"
+            android:authorities="com.watchbetter.fileprovider"
+            android:exported="false"
+            android:grantUriPermissions="true">
+            <meta-data
+                android:name="android.support.FILE_PROVIDER_PATHS"
+                android:resource="@xml/file_picker_paths" />
+        </provider>
+
+        <!-- 标准 SAF DocumentsProvider：向三方 App 提供可持久化的 Document / Tree URI -->
+        <provider
+            android:name=".ui.WatchDocumentsProvider"
+            android:authorities="com.watchbetter.documents"
+            android:exported="true"
+            android:grantUriPermissions="true"
+            android:permission="android.permission.MANAGE_DOCUMENTS">
+            <intent-filter>
+                <action android:name="android.content.action.DOCUMENTS_PROVIDER" />
+            </intent-filter>
+        </provider>
+
+        <!-- 极致省电专属纯黑大数字表盘（开启省电增强后自动切换并锁定，关闭后自动恢复原表盘） -->
+        <service
+            android:name=".watchface.PowerSaveDigitalWatchFaceService"
+            android:exported="true"
+            android:label="纯黑省电数字表盘"
+            android:permission="android.permission.BIND_WALLPAPER">
+            <intent-filter>
+                <action android:name="android.service.wallpaper.WallpaperService" />
+                <category android:name="com.google.android.wearable.watchface.category.WATCH_FACE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.service.wallpaper"
+                android:resource="@xml/watch_face_power_save" />
+            <meta-data
+                android:name="com.google.android.wearable.watchface.preview"
+                android:resource="@drawable/ic_launcher_bg" />
+            <meta-data
+                android:name="com.google.android.wearable.watchface.preview_circular"
+                android:resource="@drawable/ic_launcher_bg" />
+        </service>
+
+        <!-- 接收「让你的使用更省电」与「日常省电」切换广播 -->
+        <receiver
+            android:name=".service.PowerSaveActionReceiver"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="com.watchbetter.ACTION_TOGGLE_ULTRA_ENHANCE" />
+                <action android:name="com.watchbetter.ACTION_TOGGLE_ULTRA_POWER_SAVE" />
+                <action android:name="com.watchbetter.ACTION_TOGGLE_DAILY_POWER_SAVE" />
+                <action android:name="android.os.action.POWER_SAVE_MODE_CHANGED" />
+            </intent-filter>
+        </receiver>
+
+        <activity
+            android:name=".ui.WatchFilePickerActivity"
+            android:exported="true"
+            android:label="手表文件选择器"
+            android:excludeFromRecents="true"
+            android:theme="@android:style/Theme.DeviceDefault.NoActionBar">
+            <intent-filter android:priority="999">
+                <action android:name="android.intent.action.OPEN_DOCUMENT" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.OPENABLE" />
+                <data android:mimeType="*/*" />
+            </intent-filter>
+            <intent-filter android:priority="999">
+                <action android:name="android.intent.action.GET_CONTENT" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.OPENABLE" />
+                <data android:mimeType="*/*" />
+            </intent-filter>
+            <intent-filter android:priority="999">
+                <action android:name="android.intent.action.CREATE_DOCUMENT" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.OPENABLE" />
+                <data android:mimeType="*/*" />
+            </intent-filter>
+            <intent-filter android:priority="999">
+                <action android:name="android.intent.action.OPEN_DOCUMENT_TREE" />
+                <category android:name="android.intent.category.DEFAULT" />
+            </intent-filter>
+            <intent-filter android:priority="999">
+                <action android:name="android.intent.action.PICK" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:mimeType="*/*" />
+            </intent-filter>
+        </activity>
+
+        <!-- 接收来自三星健康页内体检的后台分析请求（不切换界面、静默走手机顶级模型或 Wi-Fi 兜底并回传报告） -->
+        <receiver
+            android:name=".ai.CheckupBridgeReceiver"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="com.watchbetter.ACTION_SUBMIT_CHECKUP" />
+                <action android:name="com.watchbetter.ACTION_RETRY_PENDING_CHECKUP" />
+                <action android:name="com.watchbetter.ACTION_ADD_HEALTH_REMINDERS" />
+                <action android:name="com.watchbetter.ACTION_OPEN_ON_PHONE" />
+                <action android:name="com.watchbetter.ACTION_SET_AUTO_CHECKUP_MODE" />
+                <action android:name="com.watchbetter.ACTION_SET_REMINDER_DAYS" />
+            </intent-filter>
+        </receiver>
+
+        <!-- 接收来自三星健康页内「环境噪音」弹窗的麦克风采样指令，并自动把噪音会话推给手机三星健康 -->
+        <receiver
+            android:name=".ai.NoiseCaptureReceiver"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="com.watchbetter.ACTION_NOISE_START" />
+                <action android:name="com.watchbetter.ACTION_NOISE_STOP" />
+                <action android:name="com.watchbetter.ACTION_NOISE_SET_THRESHOLD" />
+                <action android:name="com.watchbetter.ACTION_NOISE_SYNC_NOW" />
+                <action android:name="com.watchbetter.ACTION_NOISE_FROM_SHEALTH" />
+            </intent-filter>
+        </receiver>
+
+        <service
+            android:name=".companion.CompanionService"
+            android:exported="false"
+            android:foregroundServiceType="connectedDevice" />
+
+        <receiver
+            android:name=".companion.CompanionAutoStartReceiver"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.BOOT_COMPLETED" />
+                <action android:name="android.intent.action.USER_UNLOCKED" />
+                <action android:name="android.intent.action.USER_PRESENT" />
+                <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
+                <action android:name="android.bluetooth.device.action.ACL_CONNECTED" />
+                <action android:name="com.watchbetter.ACTION_ENSURE_COMPANION_LINK" />
+            </intent-filter>
+        </receiver>
+    </application>
+</manifest>

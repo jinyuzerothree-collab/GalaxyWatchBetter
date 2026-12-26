@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- WatchBetter 作用域：三星健康 + SHM + 三星日程 + 三星提醒 + 天气区域切换 + 系统设置/省电设置 + SysUI(小组件/防返回/锁省电表盘) + 系统框架 + 自身自检 -->
+    <string-array name="xposed_scope">
+        <item>com.samsung.android.wear.shealth</item>
+        <item>com.samsung.android.shealthmonitor</item>
+        <item>com.samsung.android.calendar</item>
+        <item>com.samsung.android.app.reminder</item>
+        <item>com.hufeng943.timetable</item>
+        <item>com.samsung.android.watch.weather</item>
+        <item>com.samsung.android.watch.watchface.weather</item>
+        <item>com.samsung.android.batterysavingsettings</item>
+        <item>com.google.android.apps.wearable.settings</item>
+        <item>com.android.settings</item>
+        <item>com.samsung.android.wearable.sysui</item>
+        <item>com.google.android.apps.wearable.systemui</item>
+        <item>android</item>
+        <item>com.watchbetter</item>
+    </string-array>
+</resources>

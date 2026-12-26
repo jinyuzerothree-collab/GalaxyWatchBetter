@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- 手机端 LSPosed 作用域：官方原版 SHM + 官方手机端三星健康 + Galaxy Watch7 Manager(国行华风天气源) + 课程表自动同步小米日程 + 伴侣自检 -->
+    <string-array name="xposed_scope">
+        <item>com.samsung.android.shealthmonitor</item>
+        <item>com.sec.android.app.shealth</item>
+        <item>com.samsung.wearable.watch7plugin</item>
+        <item>com.hufeng943.timetable</item>
+        <item>com.watchbetter.companion</item>
+    </string-array>
+</resources>
