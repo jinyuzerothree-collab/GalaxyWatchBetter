@@ -1688,7 +1688,7 @@ object SHealthHooks {
             }
             if (unlockVascular) {
                 add("vascular_load_enable")
-                add("vascular_load_baseline_ready")
+                // 严禁伪造 vascular_load_baseline_ready，避免干扰原生 3 晚基线状态机
                 add("mean_arterial_pressure_support")
             }
         }
@@ -2708,7 +2708,7 @@ object SHealthHooks {
             }
             if (unlockVascular) {
                 add("vascular_load_enable")
-                add("vascular_load_baseline_ready")
+                // 严禁伪造 vascular_load_baseline_ready，避免干扰原生 3 晚基线状态机
                 add("mean_arterial_pressure_support")
             }
         }

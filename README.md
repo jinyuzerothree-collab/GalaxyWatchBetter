@@ -7,7 +7,7 @@
 ![Device](https://img.shields.io/badge/Device-Galaxy%20Watch%207%20(SM--L300)-1428A0?style=flat-square)
 ![OS](https://img.shields.io/badge/Wear%20OS-Android%2016%20%2F%20SDK%2036-3DDC84?style=flat-square)
 ![Root](https://img.shields.io/badge/Support-KernelSU%20%2B%20LSPosed%201.11-19B885?style=flat-square)
-![Version](https://img.shields.io/badge/Watch-v1.9.23-19B885?style=flat-square)
+![Version](https://img.shields.io/badge/Watch-v1.9.24-19B885?style=flat-square)
 ![Phone](https://img.shields.io/badge/Phone-v2.0.13-4269FF?style=flat-square)
 ![License](https://img.shields.io/badge/License-MIT-blue?style=flat-square)
 
@@ -86,7 +86,10 @@
 | :--- | :--- |
 | **手表端** | Galaxy Watch 7 40mm 港版 (`SM-L300`) · Android 16 / SDK 36 (`armeabi-v7a`) · KernelSU + LSPosed 1.11.0 |
 | **手机端** | Xiaomi 15 (`24129PN74C`) · Android 15/16 |
-| **模块版本** | Watch `v1.9.23` (`vc71`) · Phone `v2.0.13` (`vc44`) |
+| **模块版本** | Watch `v1.9.24` (`vc72`) · Phone `v2.0.13` (`vc44`) |
+
+### 近期修复（v1.9.24）
+- 移除 `SHealthHooks.kt` 中两处多余的 `vascular_load_baseline_ready` 强制 `true` Hook，避免干扰三星健康原生 3 晚血管负荷基线状态机（保留 `sensor_map_support` / `vascular_load_enable` / `mean_arterial_pressure_support` 及入口解锁）。
 
 ---
 
