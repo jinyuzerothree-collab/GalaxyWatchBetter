@@ -26,6 +26,10 @@ object OtaBlockController {
         Thread(r, "WatchBetter-OtaBlock").apply { isDaemon = true }
     }
     private val mainHandler = Handler(Looper.getMainLooper())
+    @Volatile private var cachedBlocked: Boolean? = null
+
+    fun isOtaBlockedCached(ctx: Context): Boolean =
+        cachedBlocked ?: WatchBetterPrefs.prefs(ctx).getBoolean(WatchBetterPrefs.KEY_OTA_BLOCK_ENABLED, false)
 
     fun isOtaBlocked(ctx: Context): Boolean {
         val pm = ctx.packageManager
@@ -41,11 +45,13 @@ object OtaBlockController {
                 disabled++
             }
         }
-        return if (checked > 0) {
+        val res = if (checked > 0) {
             disabled == checked
         } else {
             WatchBetterPrefs.prefs(ctx).getBoolean(WatchBetterPrefs.KEY_OTA_BLOCK_ENABLED, false)
         }
+        cachedBlocked = res
+        return res
     }
 
     fun setOtaBlocked(ctx: Context, enable: Boolean, onDone: (ok: Boolean, message: String) -> Unit) {
@@ -73,6 +79,7 @@ object OtaBlockController {
             if (ok) {
                 WatchBetterPrefs.setEnabled(appCtx, WatchBetterPrefs.KEY_OTA_BLOCK_ENABLED, enable)
             }
+            isOtaBlocked(appCtx)
             val msg = when {
                 ok && enable -> "已屏蔽系统更新（停用 ${installed.size} 项更新服务）"
                 ok && !enable -> "已恢复系统更新服务"

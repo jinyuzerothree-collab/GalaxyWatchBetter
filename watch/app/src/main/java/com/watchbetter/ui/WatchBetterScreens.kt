@@ -343,16 +343,22 @@ fun WatchBetterHomeScreen(
             }
 
             item {
-                var otaBlocked by remember { mutableStateOf(com.watchbetter.service.OtaBlockController.isOtaBlocked(ctx)) }
+                var otaBlocked by remember { mutableStateOf(com.watchbetter.service.OtaBlockController.isOtaBlockedCached(ctx)) }
                 var otaBusy by remember { mutableStateOf(false) }
+                LaunchedEffect(Unit) {
+                    val live = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+                        com.watchbetter.service.OtaBlockController.isOtaBlocked(ctx)
+                    }
+                    otaBlocked = live
+                }
                 SwitchButton(
                     checked = otaBlocked,
                     enabled = !otaBusy,
                     onCheckedChange = { next ->
                         otaBusy = true
-                        com.watchbetter.service.OtaBlockController.setOtaBlocked(ctx, next) { ok, msg ->
+                        com.watchbetter.service.OtaBlockController.setOtaBlocked(ctx, next) { _, msg ->
                             otaBusy = false
-                            otaBlocked = com.watchbetter.service.OtaBlockController.isOtaBlocked(ctx)
+                            otaBlocked = com.watchbetter.service.OtaBlockController.isOtaBlockedCached(ctx)
                             android.widget.Toast.makeText(ctx, msg, android.widget.Toast.LENGTH_SHORT).show()
                         }
                     },

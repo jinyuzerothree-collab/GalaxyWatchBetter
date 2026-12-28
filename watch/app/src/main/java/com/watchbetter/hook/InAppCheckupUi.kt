@@ -776,8 +776,16 @@ object InAppCheckupUi {
                 }
                 footerCol.addView(buildShowOnPhonePill(ctx, cl))
                 footerCol.addView(
-                    makeSamsungFlatBottomPill(ctx, "再测一次") {
-                        startMeasurement()
+                    makeSamsungFlatBottomPill(ctx, "设置") {
+                        var cur: Context? = ctx
+                        var foundAct: android.app.Activity? = null
+                        while (cur != null) {
+                            if (cur is android.app.Activity) { foundAct = cur; break }
+                            cur = (cur as? android.content.ContextWrapper)?.baseContext
+                        }
+                        if (foundAct != null) {
+                            SHealthHooks.showAutoCheckupModeDialog(foundAct, null)
+                        }
                     }.apply {
                         (layoutParams as LinearLayout.LayoutParams).topMargin = (6 * dp).toInt()
                     }
@@ -1782,34 +1790,39 @@ object InAppCheckupUi {
                 scanView.startAnim()
 
                 Thread {
-                    // 修复核心误报：offBody 必须追踪最新实时态（收到 >=0.5 立即清零 offWrist），且连续离腕 >=2.5s 且无心率读数才判离腕！
+                    // 严格优先信任硬件离腕传感器：一旦确认离腕（0.0f），绝不允许桌面反光心率样本覆盖为在腕！
                     val isCurrentlyOffWrist = java.util.concurrent.atomic.AtomicBoolean(false)
                     val offWristSinceMs = java.util.concurrent.atomic.AtomicLong(0L)
                     val onBodyConfirmed = java.util.concurrent.atomic.AtomicBoolean(false)
+                    val offBodySignalSeen = java.util.concurrent.atomic.AtomicBoolean(false)
                     val hrSamples = java.util.Collections.synchronizedList(ArrayList<Int>())
                     var liveSkinTemp = -1f
                     var liveSpo2 = -1
                     var liveNoiseDb = -1f
                     val tStart = System.currentTimeMillis()
 
-                    fun isSustainedOffWrist(): Boolean {
+                    fun isSustainedOffWrist(minDurationMs: Long = 1500L): Boolean {
                         if (!isCurrentlyOffWrist.get()) return false
-                        if (hrSamples.isNotEmpty()) return false
                         val since = offWristSinceMs.get()
-                        return since > 0L && (System.currentTimeMillis() - since) >= 2500L
+                        return since > 0L && (System.currentTimeMillis() - since) >= minDurationMs
                     }
 
-                    // 阶段 1：顺序单通道（只开 OFFBODY + 心率 FASTEST + 麦克风噪音），彻底避免与 SpO2/皮温红红外光电抢占 BioActive 通道导致锁不住心率！
+                    // 阶段 0（前置离腕检测，0~1.2s）：先检测佩戴状态，未佩戴直接拦截提示「请佩戴手表并戴紧手腕」，绝不空跑测量！
                     val offBodySensor = sm?.getDefaultSensor(Sensor.TYPE_LOW_LATENCY_OFFBODY_DETECT)
+                        ?: sm?.getSensorList(Sensor.TYPE_ALL)?.firstOrNull { s ->
+                            s.type == 69659 || s.stringType.orEmpty().contains("offbody", ignoreCase = true)
+                        }
                     if (sm != null && offBodySensor != null) {
                         val ol = object : SensorEventListener {
                             override fun onSensorChanged(event: SensorEvent?) {
                                 val v = event?.values?.firstOrNull() ?: return
-                                if (v == 0.0f) {
+                                offBodySignalSeen.set(true)
+                                if (v < 0.5f) {
+                                    onBodyConfirmed.set(false)
                                     if (isCurrentlyOffWrist.compareAndSet(false, true)) {
                                         offWristSinceMs.set(System.currentTimeMillis())
                                     }
-                                } else if (v >= 0.5f) {
+                                } else {
                                     isCurrentlyOffWrist.set(false)
                                     offWristSinceMs.set(0L)
                                     onBodyConfirmed.set(true)
@@ -1819,20 +1832,43 @@ object InAppCheckupUi {
                         }
                         offBodyListener = ol
                         runCatching { sm.registerListener(ol, offBodySensor, SensorManager.SENSOR_DELAY_FASTEST) }
+
+                        var preWaitedMs = 0L
+                        while (preWaitedMs < 1200L) {
+                            if (!dialog.isShowing || isDismissing) {
+                                runCatching { sm.unregisterListener(ol) }
+                                offBodyListener = null
+                                return@Thread
+                            }
+                            if (onBodyConfirmed.get()) break
+                            if (isSustainedOffWrist(700L)) break
+                            runCatching { Thread.sleep(100L) }
+                            preWaitedMs += 100L
+                        }
+                        if (isCurrentlyOffWrist.get() && !onBodyConfirmed.get()) {
+                            runCatching { sm.unregisterListener(ol) }
+                            offBodyListener = null
+                            mainHandler.post {
+                                if (dialog.isShowing && !isDismissing) transitionToOffWrist("请佩戴手表并戴紧手腕后重试。")
+                            }
+                            return@Thread
+                        }
                     }
 
+                    // 阶段 1：顺序单通道（只开 OFFBODY + 心率 FASTEST + 麦克风噪音），彻底避免与 SpO2/皮温红红外光电抢占 BioActive 通道导致锁不住心率！
                     val hrLatch = java.util.concurrent.CountDownLatch(1)
                     val hrSensor = sm?.getDefaultSensor(Sensor.TYPE_HEART_RATE)
                     if (sm != null && hrSensor != null) {
                         val l = object : SensorEventListener {
                             override fun onSensorChanged(event: SensorEvent?) {
                                 if (event == null) return
-                                if (event.accuracy == SensorManager.SENSOR_STATUS_NO_CONTACT) return
+                                if (isCurrentlyOffWrist.get()) return
+                                if (event.accuracy <= SensorManager.SENSOR_STATUS_UNRELIABLE) return
                                 val v = event.values?.firstOrNull()?.toInt() ?: return
                                 if (v in 38..215) {
-                                    onBodyConfirmed.set(true)
-                                    isCurrentlyOffWrist.set(false)
-                                    offWristSinceMs.set(0L)
+                                    if (!offBodySignalSeen.get()) {
+                                        onBodyConfirmed.set(true)
+                                    }
                                     hrSamples.add(v)
                                     val avg = hrSamples.average().toInt()
                                     val count = hrSamples.size
@@ -1865,7 +1901,7 @@ object InAppCheckupUi {
                     // 给予 BioActive PPG 充足冷启动锁定窗口（11.5 秒）；收到 3 次稳定心率立刻提前结束
                     var waitedMs = 0L
                     while (waitedMs < 11_500L && hrLatch.count > 0) {
-                        if (isSustainedOffWrist()) break
+                        if (isSustainedOffWrist(1200L)) break
                         if (!dialog.isShowing || isDismissing) return@Thread
                         runCatching { hrLatch.await(350L, java.util.concurrent.TimeUnit.MILLISECONDS) }
                         waitedMs += 350L
@@ -1885,12 +1921,12 @@ object InAppCheckupUi {
                     hrListener = null
 
                     val liveHrSnapshot = synchronized(hrSamples) { ArrayList(hrSamples) }
-                    // 只有在真正持续离腕（或未确认在腕且毫无脉搏读数）时才报佩戴警告；若已确认在腕绝不误报「戴紧」！
-                    if (isSustainedOffWrist() || (liveHrSnapshot.isEmpty() && !onBodyConfirmed.get() && offBodySensor != null)) {
+                    // 硬件离腕或无脉搏且未确认佩戴时立即提示戴紧，绝不空测放行
+                    if (isCurrentlyOffWrist.get() || isSustainedOffWrist(1000L) || (liveHrSnapshot.isEmpty() && !onBodyConfirmed.get() && offBodySensor != null)) {
                         offBodyListener?.let { runCatching { sm?.unregisterListener(it) } }
                         offBodyListener = null
                         mainHandler.post {
-                            if (dialog.isShowing && !isDismissing) transitionToOffWrist("确保戴紧手表并重试。")
+                            if (dialog.isShowing && !isDismissing) transitionToOffWrist("请佩戴手表并戴紧手腕后重试。")
                         }
                         return@Thread
                     }

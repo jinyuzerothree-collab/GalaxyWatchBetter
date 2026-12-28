@@ -52,7 +52,7 @@ import java.nio.ByteBuffer
 class ReportTileService : TileService() {
 
     companion object {
-        private const val RESOURCES_VERSION = "wb_score_2x1_v11"
+        private const val RESOURCES_VERSION = "wb_score_2x1_v12"
         private const val RES_BG_EXCELLENT = "wb_tile_2x1_bg_excellent"
         private const val RES_BG_GOOD = "wb_tile_2x1_bg_good"
         private const val RES_BG_FAIR = "wb_tile_2x1_bg_fair"
@@ -203,13 +203,14 @@ class ReportTileService : TileService() {
 
         val valueLine: LayoutElementBuilders.LayoutElement = when {
             isOfflineWaiting -> Text.Builder()
-                .setText("--")
+                .setText("连接至您的手机。")
                 .setMaxLines(1)
+                .setOverflow(LayoutElementBuilders.TEXT_OVERFLOW_ELLIPSIZE)
                 .setFontStyle(
                     FontStyle.Builder()
-                        .setSize(sp(scoreSp))
-                        .setWeight(LayoutElementBuilders.FONT_WEIGHT_BOLD)
-                        .setColor(argb(0xFF9EA4B0.toInt()))
+                        .setSize(sp(tagSp))
+                        .setWeight(LayoutElementBuilders.FONT_WEIGHT_NORMAL)
+                        .setColor(argb(0xFFA9B6D4.toInt()))
                         .build()
                 )
                 .build()
@@ -276,13 +277,14 @@ class ReportTileService : TileService() {
                 .build()
 
             else -> Text.Builder()
-                .setText("待体检")
+                .setText("连接至您的手机。")
                 .setMaxLines(1)
+                .setOverflow(LayoutElementBuilders.TEXT_OVERFLOW_ELLIPSIZE)
                 .setFontStyle(
                     FontStyle.Builder()
-                        .setSize(sp(fixedDpAsSp(14f)))
-                        .setWeight(LayoutElementBuilders.FONT_WEIGHT_BOLD)
-                        .setColor(argb(COLOR_TEXT_WHITE))
+                        .setSize(sp(tagSp))
+                        .setWeight(LayoutElementBuilders.FONT_WEIGHT_NORMAL)
+                        .setColor(argb(0xFFA9B6D4.toInt()))
                         .build()
                 )
                 .build()
@@ -441,6 +443,39 @@ class ReportTileService : TileService() {
             .build()
     }
 
+    private fun whiteTintedIconImg(resId: Int): ResourceBuilders.ImageResource {
+        val inline = runCatching {
+            val dr = androidx.core.content.ContextCompat.getDrawable(this, resId)?.mutate()
+                ?: return@runCatching null
+            val size = 64
+            val bmp = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888)
+            val canvas = android.graphics.Canvas(bmp)
+            dr.setTint(Color.WHITE)
+            dr.setBounds(0, 0, size, size)
+            dr.draw(canvas)
+            val buf = ByteBuffer.allocate(bmp.byteCount)
+            bmp.copyPixelsToBuffer(buf)
+            bmp.recycle()
+            ResourceBuilders.ImageResource.Builder()
+                .setInlineResource(
+                    ResourceBuilders.InlineImageResource.Builder()
+                        .setData(buf.array())
+                        .setWidthPx(size)
+                        .setHeightPx(size)
+                        .setFormat(ResourceBuilders.IMAGE_FORMAT_ARGB_8888)
+                        .build()
+                )
+                .build()
+        }.getOrNull()
+        return inline ?: ResourceBuilders.ImageResource.Builder()
+            .setAndroidResourceByResId(
+                ResourceBuilders.AndroidImageResourceByResId.Builder()
+                    .setResourceId(resId)
+                    .build()
+            )
+            .build()
+    }
+
     private fun energyGradientBg(topColor: Int, botColor: Int): ResourceBuilders.ImageResource {
         val w = 220
         val h = 88
@@ -488,13 +523,13 @@ class ReportTileService : TileService() {
                 .addIdToImageMapping(RES_BG_GOOD, energyGradientBg(0xFF175E49.toInt(), 0xFF0E3A2D.toInt()))
                 .addIdToImageMapping(RES_BG_FAIR, energyGradientBg(0xFF6B4A08.toInt(), 0xFF3E2A06.toInt()))
                 .addIdToImageMapping(RES_BG_ATTENTION, energyGradientBg(0xFF6E2E17.toInt(), 0xFF421A0E.toInt()))
-                .addIdToImageMapping(RES_BG_IDLE, energyGradientBg(0xFF282A30.toInt(), 0xFF1C1E23.toInt()))
+                .addIdToImageMapping(RES_BG_IDLE, energyGradientBg(0xFF323B58.toInt(), 0xFF232A41.toInt()))
                 // 四档动态小人与能量得分色板统一：优秀蓝 212° / 良好绿 158° / 一般暖琥珀 40° / 注意珊瑚橙 16°
                 .addIdToImageMapping(RES_MASCOT_EXCELLENT, gentleMascotImg(R.drawable.wb_mascot_excellent, 212f, 0.72f, 0.68f, 1.12f))
                 .addIdToImageMapping(RES_MASCOT_GOOD, gentleMascotImg(R.drawable.wb_mascot_good, 158f, 0.70f, 0.65f, 1.10f))
                 .addIdToImageMapping(RES_MASCOT_FAIR, gentleMascotImg(R.drawable.wb_mascot_fair, 40f, 0.85f, 0.82f, 1.14f))
                 .addIdToImageMapping(RES_MASCOT_ATTENTION, gentleMascotImg(R.drawable.wb_mascot_attention, 16f, 0.80f, 0.78f, 1.10f))
-                .addIdToImageMapping(RES_MASCOT_IDLE, resImg(R.drawable.ic_full_body_checkup))
+                .addIdToImageMapping(RES_MASCOT_IDLE, whiteTintedIconImg(R.drawable.ic_full_body_checkup))
                 .build()
         )
     }

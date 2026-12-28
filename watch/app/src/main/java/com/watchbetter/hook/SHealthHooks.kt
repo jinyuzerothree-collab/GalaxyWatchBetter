@@ -3133,7 +3133,7 @@ object SHealthHooks {
         return sp
     }
 
-    private fun showAutoCheckupModeDialog(act: Activity, pref: Any) {
+    internal fun showAutoCheckupModeDialog(act: Activity, pref: Any? = null) {
         val dp = act.resources.displayMetrics.density
         val dialog = android.app.Dialog(act, android.R.style.Theme_DeviceDefault_NoActionBar_Fullscreen)
         dialog.window?.setBackgroundDrawable(android.graphics.drawable.ColorDrawable(Color.BLACK))
@@ -3240,8 +3240,10 @@ object SHealthHooks {
                     )
                 }
                 val blue = styledBlueSummary(label)
-                runCatching { pref.javaClass.getMethod("E", CharSequence::class.java).invoke(pref, blue) }
-                    .onFailure { runCatching { pref.javaClass.getMethod("setSummary", CharSequence::class.java).invoke(pref, blue) } }
+                pref?.let { p ->
+                    runCatching { p.javaClass.getMethod("E", CharSequence::class.java).invoke(p, blue) }
+                        .onFailure { runCatching { p.javaClass.getMethod("setSummary", CharSequence::class.java).invoke(p, blue) } }
+                }
                 Handler(Looper.getMainLooper()).postDelayed({
                     runCatching { if (dialog.isShowing) dialog.dismiss() }
                 }, 120L)
