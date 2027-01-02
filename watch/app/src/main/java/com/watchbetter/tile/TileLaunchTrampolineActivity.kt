@@ -62,10 +62,21 @@ class TileLaunchTrampolineActivity : Activity() {
 
         fun launchInsideSamsungHealth(ctx: android.content.Context, mode: String): Boolean {
             return try {
+                val now = System.currentTimeMillis()
                 WatchBetterPrefs.setPendingSHealthAction(ctx, mode)
                 val launchIntent = ctx.packageManager.getLaunchIntentForPackage(SHEALTH_PKG) ?: return false
-                launchIntent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP)
+                launchIntent.addFlags(
+                    Intent.FLAG_ACTIVITY_NEW_TASK or
+                        Intent.FLAG_ACTIVITY_SINGLE_TOP or
+                        Intent.FLAG_ACTIVITY_NO_ANIMATION
+                )
+                launchIntent.putExtra("wb_tile_mode", mode)
+                launchIntent.putExtra("wb_tile_ts", now)
                 ctx.startActivity(launchIntent)
+                if (ctx is Activity) {
+                    @Suppress("DEPRECATION")
+                    ctx.overridePendingTransition(0, 0)
+                }
                 val bc = Intent(ACTION_SHEALTH_INAPP).apply {
                     `package` = SHEALTH_PKG
                     putExtra(EXTRA_MODE, mode)

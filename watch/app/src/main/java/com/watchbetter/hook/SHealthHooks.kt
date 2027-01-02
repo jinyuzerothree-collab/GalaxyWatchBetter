@@ -157,23 +157,27 @@ object SHealthHooks {
                 val ts = intent.getLongExtra("wb_tile_ts", System.currentTimeMillis())
                 runCatching { intent.removeExtra("wb_tile_mode") }
                 WatchBetterPrefs.consumePendingSHealthActionHook()
-                Handler(Looper.getMainLooper()).postDelayed({
+                @Suppress("DEPRECATION")
+                runCatching { act.overridePendingTransition(0, 0) }
+                Handler(Looper.getMainLooper()).postAtFrontOfQueue {
                     val live = resolveLiveActivity(null) ?: act
                     if (!live.isFinishing && !live.isDestroyed) {
                         dispatchTriggeredActionOnce(live, cl, intentMode, ts)
                     }
-                }, 220L)
+                }
                 return
             }
             val pending = WatchBetterPrefs.consumePendingSHealthActionHook()
             if (pending != null) {
                 val ts = System.currentTimeMillis()
-                Handler(Looper.getMainLooper()).postDelayed({
+                @Suppress("DEPRECATION")
+                runCatching { act.overridePendingTransition(0, 0) }
+                Handler(Looper.getMainLooper()).postAtFrontOfQueue {
                     val live = resolveLiveActivity(null) ?: act
                     if (!live.isFinishing && !live.isDestroyed) {
                         dispatchTriggeredActionOnce(live, cl, pending, ts)
                     }
-                }, 240L)
+                }
             }
         }
 
@@ -1964,6 +1968,12 @@ object SHealthHooks {
             if (hookZeroArgBool(cl, "e77", "a", true)) armed += "heartHealth(e77)"
             hookZeroArgBool(cl, "h77", "isVisible", true)
             hookZeroArgBool(cl, "h77", "b", true)
+            hookZeroArgBool(
+                cl,
+                "com.samsung.android.wear.shealth.base.capability.mobile.HeartHealthMobileCapability",
+                "isSupported",
+                true
+            )
         }
 
         // 8. AGEs 指数 (ac + dc + AgesFeature)

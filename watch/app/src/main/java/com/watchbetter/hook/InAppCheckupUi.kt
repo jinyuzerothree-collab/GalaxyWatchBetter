@@ -447,6 +447,33 @@ object InAppCheckupUi {
                 setBackgroundColor(Color.TRANSPARENT)
                 isVerticalScrollBarEnabled = false
                 overScrollMode = View.OVER_SCROLL_ALWAYS
+                isFocusable = true
+                isFocusableInTouchMode = true
+                // 启用三星 Wear OS 原生表圈精细滚动反馈
+                runCatching {
+                    val m = View::class.java.getMethod("setDenseBezelScrollEnabled", Boolean::class.javaPrimitiveType)
+                    m.invoke(this, true)
+                }
+                setOnGenericMotionListener { v, event ->
+                    if (event.action == android.view.MotionEvent.ACTION_SCROLL &&
+                        (event.source and android.view.InputDevice.SOURCE_ROTARY_ENCODER) != 0
+                    ) {
+                        val delta = -event.getAxisValue(android.view.MotionEvent.AXIS_SCROLL)
+                        if (delta != 0f) {
+                            val scrollPx = (delta * 88f * dp).toInt().let {
+                                if (it == 0) if (delta > 0f) (18f * dp).toInt() else -(18f * dp).toInt() else it
+                            }
+                            smoothScrollBy(0, scrollPx)
+                            runCatching {
+                                v.performHapticFeedback(
+                                    android.view.HapticFeedbackConstants.CLOCK_TICK,
+                                    android.view.HapticFeedbackConstants.FLAG_IGNORE_VIEW_SETTING
+                                )
+                            }
+                            true
+                        } else false
+                    } else false
+                }
                 addView(unifiedRoot)
             }
             val unifiedScrollBar = SamsungCurvedScrollBarView(ctx)
@@ -817,6 +844,7 @@ object InAppCheckupUi {
 
                 unifiedRoot.addView(body)
                 attachSamsungWearScrollZoom(unifiedScroll, unifiedBgHost, unifiedArcHost, heroHost, body, unifiedScrollBar)
+                unifiedScroll.post { unifiedScroll.requestFocus() }
             }
 
             renderUnifiedContent(initialReport ?: WatchBetterPrefs.readLatestReportHook(), fallbackMetricsJson)
@@ -950,13 +978,48 @@ object InAppCheckupUi {
                 }
             }
 
-            fun transitionToResult(metricsJson: String, liveBpm: Int, measuredCount: Int, fromView: View = scanStage) {
+            fun isWatchNetworkConnected(): Boolean = runCatching {
+                val cm = ctx.getSystemService(Context.CONNECTIVITY_SERVICE) as? android.net.ConnectivityManager
+                val net = cm?.activeNetwork ?: return@runCatching false
+                val caps = cm.getNetworkCapabilities(net) ?: return@runCatching false
+                caps.hasCapability(android.net.NetworkCapabilities.NET_CAPABILITY_INTERNET)
+            }.getOrDefault(false)
+
+            fun transitionToResult(
+                metricsJson: String,
+                liveBpm: Int,
+                measuredCount: Int,
+                fromView: View = scanStage,
+                pendingSubmitTs: Long = 0L
+            ) {
                 measurementFinished = true
                 cleanupSensorsAndAnim()
-                val latest = WatchBetterPrefs.readLatestReportHook()
-                renderUnifiedContent(latest, overrideMetricsJson = metricsJson)
+                val rawLatest = WatchBetterPrefs.readLatestReportHook(forceReload = true)
+                val effectiveReport = if (pendingSubmitTs > 0L &&
+                    (rawLatest == null || (rawLatest.timestamp < pendingSubmitTs && rawLatest.pendingSnapshotTs < pendingSubmitTs))
+                ) {
+                    val online = isWatchNetworkConnected()
+                    CachedWatchReport(
+                        score = -1,
+                        model = "",
+                        timestamp = rawLatest?.timestamp ?: 0L,
+                        metricsBrief = "",
+                        metricsDetail = "",
+                        metricsJson = metricsJson,
+                        summary = "",
+                        fullReport = "",
+                        durationMs = 0L,
+                        state = if (online) "analyzing" else "waiting_phone",
+                        prevScore = rawLatest?.score?.takeIf { it >= 0 } ?: (rawLatest?.prevScore ?: -1),
+                        pendingSnapshotTs = pendingSubmitTs
+                    )
+                } else {
+                    rawLatest
+                }
+                renderUnifiedContent(effectiveReport, overrideMetricsJson = metricsJson)
                 crossFadeViews(fromView, unifiedContainer)
                 unifiedScroll.scrollTo(0, 0)
+                unifiedScroll.post { unifiedScroll.requestFocus() }
             }
 
             val skippedSteps = mutableSetOf<String>()
@@ -1058,10 +1121,11 @@ object InAppCheckupUi {
                     }
 
                     latestCollectedJson = finalItems.toString()
+                    val submitTs = System.currentTimeMillis()
                     val snapshotObj = JSONObject().apply {
                         put("type", "watch_checkup")
                         put("device", "${Build.MODEL} (Galaxy Watch)")
-                        put("time", System.currentTimeMillis())
+                        put("time", submitTs)
                         put("items", finalItems)
                     }
                     val submitIntent = Intent(ACTION_SUBMIT_CHECKUP).apply {
@@ -1086,7 +1150,13 @@ object InAppCheckupUi {
 
                     mainHandler.post {
                         if (!dialog.isShowing || isDismissing) return@post
-                        transitionToResult(latestCollectedJson, liveBpm, measuredCount, fromView = fromView)
+                        transitionToResult(
+                            latestCollectedJson,
+                            liveBpm,
+                            measuredCount,
+                            fromView = fromView,
+                            pendingSubmitTs = submitTs
+                        )
                     }
                 }.start()
             }
@@ -1738,9 +1808,32 @@ object InAppCheckupUi {
                         mainHandler.post {
                             if (!dialog.isShowing || isDismissing) return@post
                             if (state == "done" || state == "cloud") reminderAddInFlight = false
-                            val latest = WatchBetterPrefs.readLatestReportHook()
+                            val raw = WatchBetterPrefs.readLatestReportHook(forceReload = true)
+                            val effective = if (state == "waiting_phone" || state == "cached") {
+                                val nowTs = System.currentTimeMillis()
+                                (raw ?: CachedWatchReport(
+                                    score = -1,
+                                    model = "",
+                                    timestamp = 0L,
+                                    metricsBrief = "",
+                                    metricsDetail = "",
+                                    metricsJson = latestCollectedJson,
+                                    summary = "",
+                                    fullReport = "",
+                                    durationMs = 0L,
+                                    state = "waiting_phone",
+                                    prevScore = -1,
+                                    pendingSnapshotTs = nowTs
+                                )).copy(
+                                    score = -1,
+                                    state = "waiting_phone",
+                                    pendingSnapshotTs = maxOf(raw?.pendingSnapshotTs ?: 0L, nowTs)
+                                )
+                            } else {
+                                raw
+                            }
                             if (unifiedContainer.visibility == View.VISIBLE) {
-                                renderUnifiedContent(latest, overrideMetricsJson = latestCollectedJson)
+                                renderUnifiedContent(effective, overrideMetricsJson = latestCollectedJson)
                             }
                         }
                     } else if (state == "reminder_done") {

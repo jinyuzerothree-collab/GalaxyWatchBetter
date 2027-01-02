@@ -52,7 +52,7 @@ import java.nio.ByteBuffer
 class ReportTileService : TileService() {
 
     companion object {
-        private const val RESOURCES_VERSION = "wb_score_2x1_v12"
+        private const val RESOURCES_VERSION = "wb_score_2x1_v14"
         private const val RES_BG_EXCELLENT = "wb_tile_2x1_bg_excellent"
         private const val RES_BG_GOOD = "wb_tile_2x1_bg_good"
         private const val RES_BG_FAIR = "wb_tile_2x1_bg_fair"
@@ -208,9 +208,10 @@ class ReportTileService : TileService() {
                 .setOverflow(LayoutElementBuilders.TEXT_OVERFLOW_ELLIPSIZE)
                 .setFontStyle(
                     FontStyle.Builder()
-                        .setSize(sp(tagSp))
+                        .setPreferredFontFamilies("sec")
+                        .setSize(sp(fixedDpAsSp(12.5f)))
                         .setWeight(LayoutElementBuilders.FONT_WEIGHT_NORMAL)
-                        .setColor(argb(0xFFA9B6D4.toInt()))
+                        .setColor(argb(0xFFB8C5E6.toInt()))
                         .build()
                 )
                 .build()
@@ -220,6 +221,7 @@ class ReportTileService : TileService() {
                 .setMaxLines(1)
                 .setFontStyle(
                     FontStyle.Builder()
+                        .setPreferredFontFamilies("sec")
                         .setSize(sp(titleSp))
                         .setWeight(LayoutElementBuilders.FONT_WEIGHT_BOLD)
                         .setColor(argb(COLOR_TEXT_WHITE))
@@ -238,6 +240,7 @@ class ReportTileService : TileService() {
                         .setOverflow(LayoutElementBuilders.TEXT_OVERFLOW_ELLIPSIZE)
                         .setFontStyle(
                             FontStyle.Builder()
+                                .setPreferredFontFamilies("sec")
                                 .setSize(sp(scoreSp))
                                 .setWeight(LayoutElementBuilders.FONT_WEIGHT_BOLD)
                                 .setColor(argb(COLOR_TEXT_WHITE))
@@ -252,6 +255,7 @@ class ReportTileService : TileService() {
                         .setMaxLines(1)
                         .setFontStyle(
                             FontStyle.Builder()
+                                .setPreferredFontFamilies("sec")
                                 .setSize(sp(tagSp))
                                 .setWeight(LayoutElementBuilders.FONT_WEIGHT_NORMAL)
                                 .setColor(argb(tierColor))
@@ -267,6 +271,7 @@ class ReportTileService : TileService() {
                         .setOverflow(LayoutElementBuilders.TEXT_OVERFLOW_ELLIPSIZE)
                         .setFontStyle(
                             FontStyle.Builder()
+                                .setPreferredFontFamilies("sec")
                                 .setSize(sp(tagSp))
                                 .setWeight(LayoutElementBuilders.FONT_WEIGHT_MEDIUM)
                                 .setColor(argb(tierColor))
@@ -282,9 +287,10 @@ class ReportTileService : TileService() {
                 .setOverflow(LayoutElementBuilders.TEXT_OVERFLOW_ELLIPSIZE)
                 .setFontStyle(
                     FontStyle.Builder()
-                        .setSize(sp(tagSp))
+                        .setPreferredFontFamilies("sec")
+                        .setSize(sp(fixedDpAsSp(12.5f)))
                         .setWeight(LayoutElementBuilders.FONT_WEIGHT_NORMAL)
-                        .setColor(argb(0xFFA9B6D4.toInt()))
+                        .setColor(argb(0xFFB8C5E6.toInt()))
                         .build()
                 )
                 .build()
@@ -361,6 +367,7 @@ class ReportTileService : TileService() {
                                     .setOverflow(LayoutElementBuilders.TEXT_OVERFLOW_ELLIPSIZE)
                                     .setFontStyle(
                                         FontStyle.Builder()
+                                            .setPreferredFontFamilies("sec")
                                             .setSize(sp(titleSp))
                                             .setWeight(LayoutElementBuilders.FONT_WEIGHT_BOLD)
                                             .setColor(argb(COLOR_TEXT_WHITE))
@@ -368,7 +375,7 @@ class ReportTileService : TileService() {
                                     )
                                     .build()
                             )
-                            .addContent(vSpacer(m.titleValueGap))
+                            .addContent(vSpacer(if (score < 0 && state != "analyzing") 0f else m.titleValueGap))
                             .addContent(valueLine)
                             .build()
                     )
@@ -450,9 +457,20 @@ class ReportTileService : TileService() {
             val size = 64
             val bmp = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888)
             val canvas = android.graphics.Canvas(bmp)
-            dr.setTint(Color.WHITE)
             dr.setBounds(0, 0, size, size)
             dr.draw(canvas)
+            // 仅将亮色主体染纯白，胸口深色心电折线（#0D261C）转为透明镂空，还原原厂精致负空间层次
+            val pixels = IntArray(size * size)
+            bmp.getPixels(pixels, 0, size, 0, 0, size, size)
+            val hsv = FloatArray(3)
+            for (i in pixels.indices) {
+                val c = pixels[i]
+                val a = (c ushr 24) and 0xFF
+                if (a < 8) continue
+                Color.colorToHSV(c, hsv)
+                pixels[i] = if (hsv[2] <= 0.28f) 0 else ((a shl 24) or 0x00FFFFFF)
+            }
+            bmp.setPixels(pixels, 0, size, 0, 0, size, size)
             val buf = ByteBuffer.allocate(bmp.byteCount)
             bmp.copyPixelsToBuffer(buf)
             bmp.recycle()
@@ -523,7 +541,7 @@ class ReportTileService : TileService() {
                 .addIdToImageMapping(RES_BG_GOOD, energyGradientBg(0xFF175E49.toInt(), 0xFF0E3A2D.toInt()))
                 .addIdToImageMapping(RES_BG_FAIR, energyGradientBg(0xFF6B4A08.toInt(), 0xFF3E2A06.toInt()))
                 .addIdToImageMapping(RES_BG_ATTENTION, energyGradientBg(0xFF6E2E17.toInt(), 0xFF421A0E.toInt()))
-                .addIdToImageMapping(RES_BG_IDLE, energyGradientBg(0xFF323B58.toInt(), 0xFF232A41.toInt()))
+                .addIdToImageMapping(RES_BG_IDLE, energyGradientBg(0xFF394261.toInt(), 0xFF29314A.toInt()))
                 // 四档动态小人与能量得分色板统一：优秀蓝 212° / 良好绿 158° / 一般暖琥珀 40° / 注意珊瑚橙 16°
                 .addIdToImageMapping(RES_MASCOT_EXCELLENT, gentleMascotImg(R.drawable.wb_mascot_excellent, 212f, 0.72f, 0.68f, 1.12f))
                 .addIdToImageMapping(RES_MASCOT_GOOD, gentleMascotImg(R.drawable.wb_mascot_good, 158f, 0.70f, 0.65f, 1.10f))
